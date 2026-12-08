@@ -1,0 +1,292 @@
+/* Крупные, удобные для пожилых настройки */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --primary: #1a5fb4;
+  --primary-dark: #154a8c;
+  --danger: #c01c28;
+  --danger-dark: #96141f;
+  --warning: #e66100;
+  --bg: #f5f6fa;
+  --card: #ffffff;
+  --text: #1c1c1c;
+  --hint: #4a4a4a;
+}
+
+html {
+  font-size: 20px;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  padding-bottom: 2rem;
+}
+
+.header {
+  background: var(--primary);
+  color: #fff;
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+.header h1 {
+  font-size: 2rem;
+  margin-bottom: 0.4rem;
+}
+.subtitle {
+  font-size: 1.1rem;
+  opacity: 0.95;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 1.4rem;
+  margin-bottom: 1.4rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+.card h2 {
+  font-size: 1.6rem;
+  margin-bottom: 0.6rem;
+  color: var(--primary-dark);
+}
+.card h3 {
+  font-size: 1.2rem;
+  margin: 1.2rem 0 0.6rem;
+}
+.hint {
+  color: var(--hint);
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+.emergency {
+  border: 4px solid var(--danger);
+  background: #fff5f5;
+}
+.emergency h2 {
+  color: var(--danger);
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.1s, background 0.2s;
+  margin-bottom: 0.8rem;
+  text-decoration: none;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  font-size: 1.5rem;
+}
+.btn-danger:hover {
+  background: var(--danger-dark);
+}
+
+.btn-warning {
+  background: var(--warning);
+  color: #fff;
+}
+.btn-warning:hover {
+  background: #c25500;
+}
+
+.btn-secondary {
+  background: #e0e6f0;
+  color: var(--primary-dark);
+}
+.btn-secondary:hover {
+  background: #cfd8e8;
+}
+
+.btn-huge {
+  padding: 1.6rem 1rem;
+  font-size: 1.5rem;
+}
+.btn-big {
+  padding: 1.1rem 1rem;
+  font-size: 1.2rem;
+}
+
+.med-form label {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin: 0.8rem 0 0.3rem;
+}
+.med-form input {
+  width: 100%;
+  padding: 1rem;
+  font-size: 1.2rem;
+  border: 2px solid #b8c4d6;
+  border-radius: 12px;
+  font-family: inherit;
+}
+.med-form input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.med-list,
+.contact-list {
+  list-style: none;
+}
+.med-list li,
+.contact-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  background: #f0f4fa;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 0.7rem;
+  font-size: 1.15rem;
+  flex-wrap: wrap;
+}
+.item-info {
+  flex: 1;
+  min-width: 160px;
+}
+.item-info strong {
+  display: block;
+  font-size: 1.25rem;
+}
+.item-info small {
+  color: var(--hint);
+  font-size: 0.95rem;
+}
+
+.item-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.btn-call {
+  background: var(--primary);
+  color: #fff;
+  padding: 0.8rem 1.2rem;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  text-decoration: none;
+  display: inline-block;
+  border: none;
+  cursor: pointer;
+}
+.btn-call:hover {
+  background: var(--primary-dark);
+}
+.btn-delete {
+  background: #f0d0d0;
+  color: var(--danger);
+  padding: 0.8rem 1.1rem;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+.btn-delete:hover {
+  background: #e5b3b3;
+}
+
+/* QR-блок */
+.qr-box {
+  text-align: center;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f0f4fa;
+  border-radius: 12px;
+}
+#qrcode {
+  display: inline-block;
+  padding: 0.6rem;
+  background: #fff;
+  border-radius: 12px;
+}
+#qrcode img,
+#qrcode canvas {
+  display: block;
+}
+
+.tips {
+  list-style: none;
+}
+.tips li {
+  font-size: 1.15rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eee;
+}
+.tips li:last-child {
+  border-bottom: none;
+}
+
+.footer {
+  text-align: center;
+  color: var(--hint);
+  padding: 1.5rem 1rem;
+  font-size: 1rem;
+}
+.footer .small {
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+  opacity: 0.8;
+}
+
+@media (min-width: 768px) {
+  .container {
+    max-width: 860px;
+    padding: 1.5rem;
+  }
+  .card {
+    padding: 1.8rem;
+  }
+  .btn-huge {
+    font-size: 1.7rem;
+    padding: 1.8rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  html {
+    font-size: 21px;
+  }
+  .container {
+    max-width: 1000px;
+  }
+  .card {
+    padding: 2rem 2.4rem;
+  }
+}
