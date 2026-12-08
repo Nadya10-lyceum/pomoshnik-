@@ -1,0 +1,11 @@
+{
+  "name": "Персональный помощник",
+  "short_name": "Помощник",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#1a5fb4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}
