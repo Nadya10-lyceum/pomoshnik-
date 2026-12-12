@@ -3,7 +3,8 @@ const KEYS = {
   medicines: "zabota_medicines_v1",
   contacts: "zabota_contacts_v1",
   pressure: "zabota_pressure_v1",
-  largeText: "zabota_large_text_v1"
+  largeText: "zabota_large_text_v1",
+  events: "zabota_health_events_v1"
 };
 
 // Получение сохранённых данных
@@ -387,6 +388,111 @@ function deletePressure(id) {
 }
 
 // -----------------------------
+// КАЛЕНДАРЬ ЗДОРОВЬЯ
+// -----------------------------
+
+function renderEvents() {
+  const list = document.getElementById("eventList");
+
+  const events = load(KEYS.events)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  list.innerHTML = "";
+
+  if (!events.length) {
+    list.innerHTML = emptyItem(
+      "Пока нет запланированных событий. Добавьте важную дату."
+    );
+    return;
+  }
+
+  events.forEach(event => {
+    const li = document.createElement("li");
+    const date = new Date(event.date);
+
+    const dateText = Number.isNaN(date.getTime())
+      ? event.date
+      : date.toLocaleString("ru-RU", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+    li.innerHTML = `
+      <div class="item-info">
+        <strong>${escapeHtml(event.title)}</strong>
+        <small>🗓️ ${escapeHtml(dateText)}</small>
+        ${event.place
+          ? `<small>📍 ${escapeHtml(event.place)}</small>`
+          : ""}
+        ${event.note
+          ? `<small>👜 ${escapeHtml(event.note)}</small>`
+          : ""}
+      </div>
+      <div class="item-actions">
+        <button class="small-button delete-button"
+          type="button"
+          data-delete-event="${escapeHtml(event.id)}">
+          Удалить
+        </button>
+      </div>
+    `;
+
+    list.appendChild(li);
+  });
+}
+
+function addEvent(event) {
+  event.preventDefault();
+
+  const title = document.getElementById("eventTitle")
+    .value.trim();
+
+  const date = document.getElementById("eventDate").value;
+
+  const place = document.getElementById("eventPlace")
+    .value.trim();
+
+  const note = document.getElementById("eventNote")
+    .value.trim();
+
+  if (!title || !date) return;
+
+  if (Number.isNaN(new Date(date).getTime())) {
+    alert("Пожалуйста, проверьте дату и время.");
+    return;
+  }
+
+  const events = load(KEYS.events);
+
+  events.push({
+    id: makeId(),
+    title,
+    date,
+    place,
+    note
+  });
+
+  if (save(KEYS.events, events)) {
+    document.getElementById("eventForm").reset();
+    renderEvents();
+  }
+}
+
+function deleteEvent(id) {
+  if (!confirm("Удалить это событие из календаря?")) return;
+
+  save(
+    KEYS.events,
+    load(KEYS.events).filter(item => item.id !== id)
+  );
+
+  renderEvents();
+}
+
+// -----------------------------
 // НАПОМИНАНИЯ О ЛЕКАРСТВАХ
 // -----------------------------
 
@@ -431,7 +537,6 @@ function checkMedicineTimes() {
   load(KEYS.medicines)
     .filter(med => med.time === time)
     .forEach(med => {
-
       const key =
         "zabota_notified_" +
         med.id + "_" + day + "_" + time;
@@ -500,12 +605,12 @@ async function shareSite() {
 // -----------------------------
 
 document.addEventListener("DOMContentLoaded", () => {
-
   migrateOldData();
 
   renderMedicines();
   renderContacts();
   renderPressure();
+  renderEvents();
 
   setDefaultDate();
 
@@ -540,6 +645,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("pressureForm")
     .addEventListener("submit", addPressure);
 
+  document.getElementById("eventForm")
+    .addEventListener("submit", addEvent);
+
   // Кнопки
   document.getElementById("callRelative")
     .addEventListener("click", callRelative);
@@ -555,15 +663,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Удаление записей
   document.addEventListener("click", event => {
+    const target = event.target;
 
-    const medId = event.target.dataset.deleteMed;
-    const contactId = event.target.dataset.deleteContact;
-    const pressureId = event.target.dataset.deletePressure;
+    const medId = target.dataset.deleteMed;
+    const contactId = target.dataset.deleteContact;
+    const pressureId = target.dataset.deletePressure;
+    const eventId = target.dataset.deleteEvent;
 
     if (medId) deleteMedicine(medId);
     if (contactId) deleteContact(contactId);
     if (pressureId) deletePressure(pressureId);
-
+    if (eventId) deleteEvent(eventId);
   });
 
   // Проверка напоминаний каждые 30 секунд
