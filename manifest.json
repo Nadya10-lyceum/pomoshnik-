@@ -2,9 +2,25 @@
 {
   "name": "Забота рядом",
   "short_name": "Забота рядом",
+  "id": "./",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#faf7ef",
   "theme_color": "#49634b",
-  "description": "Понятный помощник по вопросам здоровья для пожилых людей"
+  "description": "Понятный помощник по вопросам здоровья для пожилых людей",
+  "icons": [
+    {
+      "src": "./zabota-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./zabota-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
