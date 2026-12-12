@@ -254,5 +254,20 @@
   </footer>
 
   <script src="script.js"></script>
+  
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(() => {
+          console.log("Приложение «Забота рядом» готово!");
+        })
+        .catch((error) => {
+          console.error("Ошибка подключения приложения:", error);
+        });
+    });
+  }
+</script>
 </body>
 </html>
