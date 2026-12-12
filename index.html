@@ -32,6 +32,7 @@
   <nav class="quick-nav" aria-label="Разделы сайта">
     <a href="#medicines">💊 Лекарства</a>
     <a href="#pressure">🩺 Давление</a>
+    <a href="#calendar">🗓️ Календарь</a>
     <a href="#contacts">☎️ Контакты</a>
     <a href="#library">📖 Полезное</a>
   </nav>
@@ -40,7 +41,10 @@
     <section class="emergency card" aria-labelledby="emergencyTitle">
       <div class="section-heading">
         <span class="section-icon">🆘</span>
-        <div><p class="eyebrow">ЕСЛИ НУЖНА СРОЧНАЯ ПОМОЩЬ</p><h2 id="emergencyTitle">Экстренная помощь</h2></div>
+        <div>
+          <p class="eyebrow">ЕСЛИ НУЖНА СРОЧНАЯ ПОМОЩЬ</p>
+          <h2 id="emergencyTitle">Экстренная помощь</h2>
+        </div>
       </div>
       <p>Если человеку резко стало плохо, не ждите ответа сайта — позвоните в экстренную службу.</p>
       <div class="emergency-actions">
@@ -54,19 +58,34 @@
     <section class="card" id="medicines">
       <div class="section-heading">
         <span class="section-icon">💊</span>
-        <div><p class="eyebrow">ВАШ ЛИЧНЫЙ СПИСОК</p><h2>Мои лекарства</h2></div>
+        <div>
+          <p class="eyebrow">ВАШ ЛИЧНЫЙ СПИСОК</p>
+          <h2>Мои лекарства</h2>
+        </div>
       </div>
       <p class="section-intro">Запишите названия и время, которые назначил врач. Сайт не подбирает лекарства и дозировки.</p>
       <form id="medForm" class="form-grid">
-        <div class="field"><label for="medName">Название лекарства</label><input id="medName" type="text" placeholder="Например, препарат из назначения" required></div>
-        <div class="field"><label for="medTime">Время приёма</label><input id="medTime" type="time" required></div>
-        <div class="field"><label for="medDose">Дозировка (как назначил врач)</label><input id="medDose" type="text" placeholder="Например, 1 таблетка"></div>
+        <div class="field">
+          <label for="medName">Название лекарства</label>
+          <input id="medName" type="text" placeholder="Например, препарат из назначения" required>
+        </div>
+        <div class="field">
+          <label for="medTime">Время приёма</label>
+          <input id="medTime" type="time" required>
+        </div>
+        <div class="field">
+          <label for="medDose">Дозировка (как назначил врач)</label>
+          <input id="medDose" type="text" placeholder="Например, 1 таблетка">
+        </div>
         <button class="button button-primary" type="submit">＋ Добавить в список</button>
       </form>
       <h3 class="subheading">Мой список</h3>
       <ul id="medList" class="data-list" aria-live="polite"></ul>
       <div class="reminder-box">
-        <div><strong>🔔 Напоминания</strong><p id="notifStatus">Можно включить уведомления, пока сайт открыт в браузере.</p></div>
+        <div>
+          <strong>🔔 Напоминания</strong>
+          <p id="notifStatus">Можно включить уведомления, пока сайт открыт в браузере.</p>
+        </div>
         <button class="button button-soft" type="button" id="enableNotifications">Включить</button>
       </div>
       <p class="fine-print">Браузерные уведомления не заменяют будильник или помощь близких. Для надёжного напоминания используйте также часы или телефон.</p>
@@ -75,15 +94,33 @@
     <section class="card" id="pressure">
       <div class="section-heading">
         <span class="section-icon">🩺</span>
-        <div><p class="eyebrow">ЗАПИСИ ДЛЯ ВАШЕГО ВРАЧА</p><h2>Дневник давления</h2></div>
+        <div>
+          <p class="eyebrow">ЗАПИСИ ДЛЯ ВАШЕГО ВРАЧА</p>
+          <h2>Дневник давления</h2>
+        </div>
       </div>
       <p class="section-intro">Записывайте показатели, чтобы при необходимости показать историю врачу. Сайт не оценивает результаты и не ставит диагноз.</p>
       <form id="pressureForm" class="form-grid">
-        <div class="field"><label for="pressureDate">Дата и время</label><input id="pressureDate" type="datetime-local" required></div>
-        <div class="field"><label for="systolic">Верхнее давление</label><input id="systolic" type="number" min="50" max="300" placeholder="Например, 120" required></div>
-        <div class="field"><label for="diastolic">Нижнее давление</label><input id="diastolic" type="number" min="30" max="200" placeholder="Например, 80" required></div>
-        <div class="field"><label for="pulse">Пульс (необязательно)</label><input id="pulse" type="number" min="20" max="250" placeholder="Например, 72"></div>
-        <div class="field field-wide"><label for="pressureNote">Самочувствие или заметка</label><textarea id="pressureNote" rows="2" placeholder="Например, как себя чувствовали"></textarea></div>
+        <div class="field">
+          <label for="pressureDate">Дата и время</label>
+          <input id="pressureDate" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label for="systolic">Верхнее давление</label>
+          <input id="systolic" type="number" min="50" max="300" placeholder="Например, 120" required>
+        </div>
+        <div class="field">
+          <label for="diastolic">Нижнее давление</label>
+          <input id="diastolic" type="number" min="30" max="200" placeholder="Например, 80" required>
+        </div>
+        <div class="field">
+          <label for="pulse">Пульс (необязательно)</label>
+          <input id="pulse" type="number" min="20" max="250" placeholder="Например, 72">
+        </div>
+        <div class="field field-wide">
+          <label for="pressureNote">Самочувствие или заметка</label>
+          <textarea id="pressureNote" rows="2" placeholder="Например, как себя чувствовали"></textarea>
+        </div>
         <button class="button button-primary" type="submit">＋ Сохранить запись</button>
       </form>
       <h3 class="subheading">Последние записи</h3>
@@ -91,15 +128,56 @@
       <p class="fine-print">Измеряйте давление так, как рекомендовал медицинский специалист. При резком ухудшении самочувствия обратитесь за срочной помощью.</p>
     </section>
 
+    <section class="card" id="calendar">
+      <div class="section-heading">
+        <span class="section-icon">🗓️</span>
+        <div>
+          <p class="eyebrow">ВАЖНЫЕ ДАТЫ И ВСТРЕЧИ</p>
+          <h2>Календарь здоровья</h2>
+        </div>
+      </div>
+      <p class="section-intro">Записывайте приёмы у врача, обследования и другие важные события.</p>
+      <form id="eventForm" class="form-grid">
+        <div class="field">
+          <label for="eventTitle">Название события</label>
+          <input id="eventTitle" type="text" placeholder="Например, приём у терапевта" required>
+        </div>
+        <div class="field">
+          <label for="eventDate">Дата и время</label>
+          <input id="eventDate" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label for="eventPlace">Адрес или кабинет</label>
+          <input id="eventPlace" type="text" placeholder="Например, поликлиника № 2">
+        </div>
+        <div class="field">
+          <label for="eventNote">Что нужно взять с собой</label>
+          <input id="eventNote" type="text" placeholder="Например, паспорт и результаты анализов">
+        </div>
+        <button class="button button-primary" type="submit">＋ Добавить событие</button>
+      </form>
+      <h3 class="subheading">Мои предстоящие события</h3>
+      <ul id="eventList" class="data-list" aria-live="polite"></ul>
+    </section>
+
     <section class="card" id="contacts">
       <div class="section-heading">
         <span class="section-icon">☎️</span>
-        <div><p class="eyebrow">ЛЮДИ, КОТОРЫЕ РЯДОМ</p><h2>Мои контакты</h2></div>
+        <div>
+          <p class="eyebrow">ЛЮДИ, КОТОРЫЕ РЯДОМ</p>
+          <h2>Мои контакты</h2>
+        </div>
       </div>
       <p class="section-intro">Добавьте близких и медицинских специалистов, чтобы быстро найти их номер.</p>
       <form id="contactForm" class="form-grid">
-        <div class="field"><label for="contactName">Имя и роль</label><input id="contactName" type="text" placeholder="Например, дочь Анна" required></div>
-        <div class="field"><label for="contactPhone">Номер телефона</label><input id="contactPhone" type="tel" placeholder="+7 900 000-00-00" required></div>
+        <div class="field">
+          <label for="contactName">Имя и роль</label>
+          <input id="contactName" type="text" placeholder="Например, дочь Анна" required>
+        </div>
+        <div class="field">
+          <label for="contactPhone">Номер телефона</label>
+          <input id="contactPhone" type="tel" placeholder="+7 900 000-00-00" required>
+        </div>
         <button class="button button-primary" type="submit">＋ Добавить контакт</button>
       </form>
       <ul id="contactList" class="data-list" aria-live="polite"></ul>
@@ -108,7 +186,10 @@
     <section class="card" id="doctor">
       <div class="section-heading">
         <span class="section-icon">📝</span>
-        <div><p class="eyebrow">ЧТОБЫ НИЧЕГО НЕ ЗАБЫТЬ</p><h2>Подготовка к врачу</h2></div>
+        <div>
+          <p class="eyebrow">ЧТОБЫ НИЧЕГО НЕ ЗАБЫТЬ</p>
+          <h2>Подготовка к врачу</h2>
+        </div>
       </div>
       <p class="section-intro">Перед приёмом можно пройти этот небольшой список.</p>
       <ul class="check-list">
@@ -124,18 +205,42 @@
     <section class="card" id="library">
       <div class="section-heading">
         <span class="section-icon">📖</span>
-        <div><p class="eyebrow">ПОНЯТНО О ЗДОРОВЬЕ</p><h2>Полезная библиотека</h2></div>
+        <div>
+          <p class="eyebrow">ПОНЯТНО О ЗДОРОВЬЕ</p>
+          <h2>Полезная библиотека</h2>
+        </div>
       </div>
       <div class="article-grid">
-        <article class="article-tile"><span>🧾</span><h3>Как подготовиться к приёму</h3><p>Что записать заранее и что взять с собой.</p><a href="#doctor">Перейти к памятке</a></article>
-        <article class="article-tile"><span>💊</span><h3>Безопасное обращение с лекарствами</h3><p>Храните препараты в оригинальной упаковке и следуйте назначению врача.</p><p class="article-note">Не меняйте дозу и не отменяйте препарат самостоятельно.</p></article>
-        <article class="article-tile"><span>📋</span><h3>Вопросы врачу</h3><p>Спросите, для чего назначено лечение, как его применять и что делать при нежелательных реакциях.</p><a href="#doctor">Открыть список подготовки</a></article>
+        <article class="article-tile">
+          <span>🧾</span>
+          <h3>Как подготовиться к приёму</h3>
+          <p>Что записать заранее и что взять с собой.</p>
+          <a href="#doctor">Перейти к памятке</a>
+        </article>
+        <article class="article-tile">
+          <span>💊</span>
+          <h3>Безопасное обращение с лекарствами</h3>
+          <p>Храните препараты в оригинальной упаковке и следуйте назначению врача.</p>
+          <p class="article-note">Не меняйте дозу и не отменяйте препарат самостоятельно.</p>
+        </article>
+        <article class="article-tile">
+          <span>📋</span>
+          <h3>Вопросы врачу</h3>
+          <p>Спросите, для чего назначено лечение, как его применять и что делать при нежелательных реакциях.</p>
+          <a href="#doctor">Открыть список подготовки</a>
+        </article>
       </div>
       <p class="fine-print">Материалы сайта носят справочный характер и не заменяют консультацию врача. Принимайте медицинские решения вместе с квалифицированным специалистом.</p>
     </section>
 
     <section class="card share-card">
-      <div class="section-heading"><span class="section-icon">📤</span><div><p class="eyebrow">ПУСТЬ ПОМОЩЬ БУДЕТ РЯДОМ</p><h2>Поделиться сайтом</h2></div></div>
+      <div class="section-heading">
+        <span class="section-icon">📤</span>
+        <div>
+          <p class="eyebrow">ПУСТЬ ПОМОЩЬ БУДЕТ РЯДОМ</p>
+          <h2>Поделиться сайтом</h2>
+        </div>
+      </div>
       <p>Отправьте ссылку близкому человеку, чтобы он тоже мог открыть «Забота рядом».</p>
       <button class="button button-primary" type="button" id="shareSite">Скопировать ссылку</button>
       <p id="shareStatus" class="status-text" role="status"></p>
