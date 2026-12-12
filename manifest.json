@@ -1,11 +1,10 @@
+
 {
-  "name": "Персональный помощник",
-  "short_name": "Помощник",
+  "name": "Забота рядом",
+  "short_name": "Забота рядом",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f5f6fa",
-  "theme_color": "#1a5fb4",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }
-  ]
+  "background_color": "#faf7ef",
+  "theme_color": "#49634b",
+  "description": "Понятный помощник по вопросам здоровья для пожилых людей"
 }
