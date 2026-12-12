@@ -1,112 +1,153 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Персональный помощник</title>
-<link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a5fb4">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#49634b">
+  <meta name="description" content="Забота рядом — помощник по вопросам здоровья для пожилых людей.">
+  <title>Забота рядом — ваш помощник</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
 
-<header class="header">
-  <h1>❤️ Мой помощник</h1>
-  <p class="subtitle">Лекарства, врач и помощь — в одном месте</p>
-</header>
-
-<main class="container">
-
-  <!-- ЭКСТРЕННАЯ ПОМОЩЬ -->
-  <section class="card emergency">
-    <h2>🆘 Нужна помощь?</h2>
-    <p class="hint">Нажмите большую красную кнопку — мы позвоним близкому человеку.</p>
-    <button class="btn btn-danger btn-huge" onclick="emergencyCall()">
-      🆘 ПОЗВОНИТЬ БЛИЗКИМ
-    </button>
-    <button class="btn btn-warning btn-big" onclick="emergencySMS()">
-      ✉️ Отправить SMS «Мне нужна помощь»
-    </button>
-    <button class="btn btn-warning btn-big" onclick="callAmbulance()">
-      🚑 Скорая помощь (103)
-    </button>
-  </section>
-
-  <!-- ЛЕКАРСТВА -->
-  <section class="card">
-    <h2>💊 Мои лекарства</h2>
-    <p class="hint">Добавьте лекарство и укажите время — сайт напомнит.</p>
-
-    <form id="medForm" class="med-form" onsubmit="addMedicine(event)">
-      <label for="medName">Название лекарства</label>
-      <input type="text" id="medName" placeholder="Например: Кардиомагнил" required>
-
-      <label for="medTime">Во сколько принимать</label>
-      <input type="time" id="medTime" required>
-
-      <label for="medDose">Дозировка (по желанию)</label>
-      <input type="text" id="medDose" placeholder="Например: 1 таблетка">
-
-      <button type="submit" class="btn btn-primary btn-big">➕ Добавить лекарство</button>
-    </form>
-
-    <h3>Список лекарств:</h3>
-    <ul id="medList" class="med-list"></ul>
-    <button class="btn btn-secondary" onclick="requestNotifications()">🔔 Включить напоминания</button>
-    <p id="notifStatus" class="hint"></p>
-  </section>
-
-  <!-- КОНТАКТЫ -->
-  <section class="card">
-    <h2>📞 Мои контакты</h2>
-    <p class="hint">Врач и близкие — чтобы позвонить одним нажатием.</p>
-
-    <form id="contactForm" class="med-form" onsubmit="addContact(event)">
-      <label for="contactName">Имя</label>
-      <input type="text" id="contactName" placeholder="Например: Врач Ирина Петровна" required>
-
-      <label for="contactPhone">Телефон</label>
-      <input type="tel" id="contactPhone" placeholder="+7 900 123-45-67" required>
-
-      <button type="submit" class="btn btn-primary btn-big">➕ Добавить контакт</button>
-    </form>
-
-    <h3>Список контактов:</h3>
-    <ul id="contactList" class="contact-list"></ul>
-  </section>
-
-  <!-- ПОДЕЛИТЬСЯ / QR -->
-  <section class="card">
-    <h2>📤 Поделиться сайтом</h2>
-    <p class="hint">Покажите QR-код близким — они откроют сайт на своём телефоне.</p>
-    <button class="btn btn-primary btn-big" onclick="shareSite()">🔗 Поделиться ссылкой</button>
-    <button class="btn btn-secondary btn-big" onclick="toggleQR()">📱 Показать QR-код</button>
-    <div id="qrBox" class="qr-box" style="display:none;">
-      <div id="qrcode"></div>
-      <p class="hint" id="qrUrl"></p>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">🌿</span>
+        <span><strong>Забота рядом</strong><small>Ваш помощник каждый день</small></span>
+      </a>
+      <button class="text-control" type="button" id="fontToggle">А+ Увеличить текст</button>
     </div>
-  </section>
+    <div class="welcome">
+      <p class="eyebrow">ТЁПЛЫЙ И ПОНЯТНЫЙ ПОМОЩНИК</p>
+      <h1>Здравствуйте! Рады вас видеть.</h1>
+      <p>Здесь собраны полезные инструменты, которые помогут заботиться о себе и быть на связи с близкими.</p>
+      <div class="welcome-note">☀️ <span id="todayGreeting">Пусть сегодня будет спокойный и добрый день.</span></div>
+    </div>
+  </header>
 
-  <!-- ПОЛЕЗНОЕ -->
-  <section class="card">
-    <h2>ℹ️ Полезно знать</h2>
-    <ul class="tips">
-      <li>💧 Пейте воду регулярно, особенно в жару.</li>
-      <li>🚶 Гуляйте на свежем воздухе 20–30 минут в день.</li>
-      <li>📏 Измеряйте давление в одно и то же время.</li>
-      <li>📞 Держите телефон заряженным.</li>
-    </ul>
-  </section>
+  <nav class="quick-nav" aria-label="Разделы сайта">
+    <a href="#medicines">💊 Лекарства</a>
+    <a href="#pressure">🩺 Давление</a>
+    <a href="#contacts">☎️ Контакты</a>
+    <a href="#library">📖 Полезное</a>
+  </nav>
 
-</main>
+  <main id="main" class="container">
+    <section class="emergency card" aria-labelledby="emergencyTitle">
+      <div class="section-heading">
+        <span class="section-icon">🆘</span>
+        <div><p class="eyebrow">ЕСЛИ НУЖНА СРОЧНАЯ ПОМОЩЬ</p><h2 id="emergencyTitle">Экстренная помощь</h2></div>
+      </div>
+      <p>Если человеку резко стало плохо, не ждите ответа сайта — позвоните в экстренную службу.</p>
+      <div class="emergency-actions">
+        <a class="button button-danger" href="tel:112">Позвонить 112 — единый номер</a>
+        <a class="button button-outline-danger" href="tel:103">Позвонить 103 — скорая помощь</a>
+      </div>
+      <p class="fine-print">Номера указаны для России. Возможность дозвона зависит от связи и устройства.</p>
+      <button class="button button-soft" type="button" id="callRelative">Позвонить моему близкому</button>
+    </section>
 
-<footer class="footer">
-  <p>Персональный помощник · Сделано с заботой ❤️</p>
-  <p class="small">Данные хранятся только на вашем устройстве</p>
-</footer>
+    <section class="card" id="medicines">
+      <div class="section-heading">
+        <span class="section-icon">💊</span>
+        <div><p class="eyebrow">ВАШ ЛИЧНЫЙ СПИСОК</p><h2>Мои лекарства</h2></div>
+      </div>
+      <p class="section-intro">Запишите названия и время, которые назначил врач. Сайт не подбирает лекарства и дозировки.</p>
+      <form id="medForm" class="form-grid">
+        <div class="field"><label for="medName">Название лекарства</label><input id="medName" type="text" placeholder="Например, препарат из назначения" required></div>
+        <div class="field"><label for="medTime">Время приёма</label><input id="medTime" type="time" required></div>
+        <div class="field"><label for="medDose">Дозировка (как назначил врач)</label><input id="medDose" type="text" placeholder="Например, 1 таблетка"></div>
+        <button class="button button-primary" type="submit">＋ Добавить в список</button>
+      </form>
+      <h3 class="subheading">Мой список</h3>
+      <ul id="medList" class="data-list" aria-live="polite"></ul>
+      <div class="reminder-box">
+        <div><strong>🔔 Напоминания</strong><p id="notifStatus">Можно включить уведомления, пока сайт открыт в браузере.</p></div>
+        <button class="button button-soft" type="button" id="enableNotifications">Включить</button>
+      </div>
+      <p class="fine-print">Браузерные уведомления не заменяют будильник или помощь близких. Для надёжного напоминания используйте также часы или телефон.</p>
+    </section>
 
-<!-- Библиотека для QR-кода -->
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="script.js"></script>
+    <section class="card" id="pressure">
+      <div class="section-heading">
+        <span class="section-icon">🩺</span>
+        <div><p class="eyebrow">ЗАПИСИ ДЛЯ ВАШЕГО ВРАЧА</p><h2>Дневник давления</h2></div>
+      </div>
+      <p class="section-intro">Записывайте показатели, чтобы при необходимости показать историю врачу. Сайт не оценивает результаты и не ставит диагноз.</p>
+      <form id="pressureForm" class="form-grid">
+        <div class="field"><label for="pressureDate">Дата и время</label><input id="pressureDate" type="datetime-local" required></div>
+        <div class="field"><label for="systolic">Верхнее давление</label><input id="systolic" type="number" min="50" max="300" placeholder="Например, 120" required></div>
+        <div class="field"><label for="diastolic">Нижнее давление</label><input id="diastolic" type="number" min="30" max="200" placeholder="Например, 80" required></div>
+        <div class="field"><label for="pulse">Пульс (необязательно)</label><input id="pulse" type="number" min="20" max="250" placeholder="Например, 72"></div>
+        <div class="field field-wide"><label for="pressureNote">Самочувствие или заметка</label><textarea id="pressureNote" rows="2" placeholder="Например, как себя чувствовали"></textarea></div>
+        <button class="button button-primary" type="submit">＋ Сохранить запись</button>
+      </form>
+      <h3 class="subheading">Последние записи</h3>
+      <ul id="pressureList" class="data-list" aria-live="polite"></ul>
+      <p class="fine-print">Измеряйте давление так, как рекомендовал медицинский специалист. При резком ухудшении самочувствия обратитесь за срочной помощью.</p>
+    </section>
+
+    <section class="card" id="contacts">
+      <div class="section-heading">
+        <span class="section-icon">☎️</span>
+        <div><p class="eyebrow">ЛЮДИ, КОТОРЫЕ РЯДОМ</p><h2>Мои контакты</h2></div>
+      </div>
+      <p class="section-intro">Добавьте близких и медицинских специалистов, чтобы быстро найти их номер.</p>
+      <form id="contactForm" class="form-grid">
+        <div class="field"><label for="contactName">Имя и роль</label><input id="contactName" type="text" placeholder="Например, дочь Анна" required></div>
+        <div class="field"><label for="contactPhone">Номер телефона</label><input id="contactPhone" type="tel" placeholder="+7 900 000-00-00" required></div>
+        <button class="button button-primary" type="submit">＋ Добавить контакт</button>
+      </form>
+      <ul id="contactList" class="data-list" aria-live="polite"></ul>
+    </section>
+
+    <section class="card" id="doctor">
+      <div class="section-heading">
+        <span class="section-icon">📝</span>
+        <div><p class="eyebrow">ЧТОБЫ НИЧЕГО НЕ ЗАБЫТЬ</p><h2>Подготовка к врачу</h2></div>
+      </div>
+      <p class="section-intro">Перед приёмом можно пройти этот небольшой список.</p>
+      <ul class="check-list">
+        <li><label><input type="checkbox"> Записать, что беспокоит и когда началось.</label></li>
+        <li><label><input type="checkbox"> Взять список лекарств и назначений.</label></li>
+        <li><label><input type="checkbox"> Взять результаты анализов и обследований.</label></li>
+        <li><label><input type="checkbox"> Подготовить вопросы врачу.</label></li>
+        <li><label><input type="checkbox"> Уточнить, когда и как получить результаты.</label></li>
+      </ul>
+      <p class="fine-print">Отметки в этом списке не сохраняются после закрытия страницы.</p>
+    </section>
+
+    <section class="card" id="library">
+      <div class="section-heading">
+        <span class="section-icon">📖</span>
+        <div><p class="eyebrow">ПОНЯТНО О ЗДОРОВЬЕ</p><h2>Полезная библиотека</h2></div>
+      </div>
+      <div class="article-grid">
+        <article class="article-tile"><span>🧾</span><h3>Как подготовиться к приёму</h3><p>Что записать заранее и что взять с собой.</p><a href="#doctor">Перейти к памятке</a></article>
+        <article class="article-tile"><span>💊</span><h3>Безопасное обращение с лекарствами</h3><p>Храните препараты в оригинальной упаковке и следуйте назначению врача.</p><p class="article-note">Не меняйте дозу и не отменяйте препарат самостоятельно.</p></article>
+        <article class="article-tile"><span>📋</span><h3>Вопросы врачу</h3><p>Спросите, для чего назначено лечение, как его применять и что делать при нежелательных реакциях.</p><a href="#doctor">Открыть список подготовки</a></article>
+      </div>
+      <p class="fine-print">Материалы сайта носят справочный характер и не заменяют консультацию врача. Принимайте медицинские решения вместе с квалифицированным специалистом.</p>
+    </section>
+
+    <section class="card share-card">
+      <div class="section-heading"><span class="section-icon">📤</span><div><p class="eyebrow">ПУСТЬ ПОМОЩЬ БУДЕТ РЯДОМ</p><h2>Поделиться сайтом</h2></div></div>
+      <p>Отправьте ссылку близкому человеку, чтобы он тоже мог открыть «Забота рядом».</p>
+      <button class="button button-primary" type="button" id="shareSite">Скопировать ссылку</button>
+      <p id="shareStatus" class="status-text" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>🌼 «Забота рядом» — сделано с теплом и вниманием.</p>
+    <p>Ваши записи сохраняются в браузере на этом устройстве.</p>
+    <p class="footer-warning">Не вводите на сайте паспортные данные, номера полисов и другую конфиденциальную информацию.</p>
+  </footer>
+
+  <script src="script.js"></script>
 </body>
 </html>
