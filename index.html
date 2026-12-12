@@ -9,6 +9,7 @@
   <title>Забота рядом — ваш помощник</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="./zabota-icon-192.png">
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержанию</a>
@@ -254,20 +255,20 @@
   </footer>
 
   <script src="script.js"></script>
-  
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("./service-worker.js")
-        .then(() => {
-          console.log("Приложение «Забота рядом» готово!");
-        })
-        .catch((error) => {
-          console.error("Ошибка подключения приложения:", error);
-        });
-    });
-  }
-</script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./service-worker.js")
+          .then(() => {
+            console.log("Приложение «Забота рядом» готово!");
+          })
+          .catch((error) => {
+            console.error("Ошибка подключения приложения:", error);
+          });
+      });
+    }
+  </script>
 </body>
 </html>
