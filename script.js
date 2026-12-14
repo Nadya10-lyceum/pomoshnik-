@@ -1,3 +1,5 @@
+(() => {
+"use strict";
 
 const KEYS = {
   medicines: "zabota_medicines_v1",
@@ -6,678 +8,314 @@ const KEYS = {
   largeText: "zabota_large_text_v1",
   events: "zabota_health_events_v1"
 };
+const TABLES = {
+  medicines: "medicines",
+  contacts: "contacts",
+  pressure: "pressure_entries",
+  events: "events"
+};
+const state = { user: null, cloud: false, medicines: [], contacts: [], pressure: [], events: [], busy: false };
+const db = window.supabaseClient;
 
-// Получение сохранённых данных
-function load(key) {
+function loadLocal(name) {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
+    const value = JSON.parse(localStorage.getItem(KEYS[name]));
     return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
-
-// Сохранение данных
-function save(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
+function saveLocal(name) {
+  try { localStorage.setItem(KEYS[name], JSON.stringify(state[name])); return true; }
+  catch { alert("Не удалось сохранить данные на этом устройстве."); return false; }
+}
+function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+function emptyItem(message) { return `<li class="empty-state">${esc(message)}</li>`; }
+function tell(message) { window.alert(message); }
+function setStatus(message) {
+  const node = document.getElementById("dataSyncStatus");
+  if (node) node.textContent = message;
+}
+function renderAll() {
+  renderMedicines(); renderContacts(); renderPressure(); renderEvents();
+  setStatus(state.cloud ? "Личные записи синхронизируются с вашим аккаунтом." : "Записи пока хранятся только в этом браузере.");
+}
+function loadLocalState() {
+  for (const name of Object.keys(TABLES)) state[name] = loadLocal(name);
+}
+function formatDate(value, options) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value || "") : date.toLocaleString("ru-RU", options);
+}
+async function cloudLoad() {
+  if (!state.user || !db) return;
+  setStatus("Загружаем ваши записи…");
+  const queries = await Promise.all([
+    db.from("medicines").select("*").order("time"),
+    db.from("contacts").select("*").order("created_at"),
+    db.from("pressure_entries").select("*").order("measured_at", {ascending:false}),
+    db.from("events").select("*").order("event_at")
+  ]);
+  const failed = queries.find(q => q.error);
+  if (failed) {
+    console.error("Ошибка загрузки данных:", failed.error);
+    setStatus("Не удалось загрузить данные. Проверьте подключение и политики доступа.");
+    return;
+  }
+  state.medicines = queries[0].data.map(x => ({id:x.id,name:x.name,dose:x.dose||"",time:x.time}));
+  state.contacts = queries[1].data.map(x => ({id:x.id,name:x.name,phone:x.phone}));
+  state.pressure = queries[2].data.map(x => ({
+    id:x.id,date:new Date(x.measured_at).toISOString().slice(0,16),
+    systolic:x.systolic,diastolic:x.diastolic,pulse:x.pulse ?? "",note:x.note||""
+  }));
+  state.events = queries[3].data.map(x => ({
+    id:x.id,title:x.title,date:new Date(x.event_at).toISOString().slice(0,16),
+    place:x.place||"",note:x.note||""
+  }));
+  renderAll();
+}
+async function saveRecord(name, item) {
+  if (state.cloud) {
+    const user = state.user;
+    let row;
+    if (name === "medicines") row = {owner_id:user.id,name:item.name,dose:item.dose,time:item.time};
+    if (name === "contacts") row = {owner_id:user.id,name:item.name,phone:item.phone};
+    if (name === "pressure") row = {
+      owner_id:user.id,measured_at:new Date(item.date).toISOString(),
+      systolic:item.systolic,diastolic:item.diastolic,
+      pulse:item.pulse === "" ? null : item.pulse,note:item.note||""
+    };
+    if (name === "events") row = {
+      owner_id:user.id,title:item.title,event_at:new Date(item.date).toISOString(),
+      place:item.place||"",note:item.note||""
+    };
+    const {error} = await db.from(TABLES[name]).insert(row);
+    if (error) { console.error(error); tell("Не удалось сохранить запись в аккаунте. Проверьте интернет и настройки доступа."); return false; }
+    await cloudLoad();
     return true;
-  } catch {
-    alert("Не удалось сохранить данные. Возможно, в браузере закончилось место.");
-    return false;
+  }
+  state[name].push(item);
+  if (!saveLocal(name)) return false;
+  renderAll();
+  return true;
+}
+async function deleteRecord(name, id) {
+  if (state.cloud) {
+    const {error} = await db.from(TABLES[name]).delete().eq("id",id);
+    if (error) { console.error(error); tell("Не удалось удалить запись из аккаунта."); return; }
+    await cloudLoad();
+  } else {
+    state[name] = state[name].filter(x => x.id !== id);
+    saveLocal(name); renderAll();
   }
 }
-
-// Перенос старых списков в новую версию
-function migrateOldData() {
-  const migrations = [
-    ["pomoshnik_medicines", KEYS.medicines],
-    ["pomoshnik_contacts", KEYS.contacts]
-  ];
-
-  migrations.forEach(([oldKey, newKey]) => {
-    if (localStorage.getItem(newKey) !== null) return;
-
-    try {
-      const oldData = JSON.parse(localStorage.getItem(oldKey));
-      if (Array.isArray(oldData)) {
-        localStorage.setItem(newKey, JSON.stringify(oldData));
-      }
-    } catch {
-      console.warn("Не удалось перенести данные:", oldKey);
-    }
-  });
-}
-
-// Создание уникального идентификатора
-function makeId() {
-  return Date.now().toString(36) +
-    Math.random().toString(36).slice(2, 8);
-}
-
-// Защита отображаемого текста
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-// Пустой элемент списка
-function emptyItem(message) {
-  return '<li class="empty-state">' +
-    escapeHtml(message) + '</li>';
-}
-
-// -----------------------------
-// ЛЕКАРСТВА
-// -----------------------------
-
 function renderMedicines() {
-  const list = document.getElementById("medList");
-  const medicines = load(KEYS.medicines)
-    .sort((a, b) => a.time.localeCompare(b.time));
-
-  list.innerHTML = "";
-
-  if (!medicines.length) {
-    list.innerHTML = emptyItem(
-      "Пока нет записей. Добавьте назначенные лекарства."
-    );
-    return;
-  }
-
-  medicines.forEach(med => {
-    const li = document.createElement("li");
-
-    li.innerHTML = `
-      <div class="item-info">
-        <strong>${escapeHtml(med.name)}</strong>
-        <small>
-          Время: ${escapeHtml(med.time)}
-          ${med.dose ? " · " + escapeHtml(med.dose) : ""}
-        </small>
-      </div>
-      <div class="item-actions">
-        <button class="small-button delete-button"
-          type="button"
-          data-delete-med="${escapeHtml(med.id)}">
-          Удалить
-        </button>
-      </div>
-    `;
-
+  const list=document.getElementById("medList"); if(!list)return;
+  list.innerHTML="";
+  const items=[...state.medicines].sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  if(!items.length){list.innerHTML=emptyItem("Пока нет записей. Добавьте назначенные лекарства.");return;}
+  items.forEach(m=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<div class="item-info"><strong>${esc(m.name)}</strong><small>Время: ${esc(m.time)}${m.dose?" · "+esc(m.dose):""}</small></div><div class="item-actions"><button class="small-button delete-button" type="button" data-delete-med="${esc(m.id)}">Удалить</button></div>`;
     list.appendChild(li);
   });
 }
-
-function addMedicine(event) {
-  event.preventDefault();
-
-  const name = document.getElementById("medName").value.trim();
-  const time = document.getElementById("medTime").value;
-  const dose = document.getElementById("medDose").value.trim();
-
-  if (!name || !time) return;
-
-  const medicines = load(KEYS.medicines);
-
-  medicines.push({
-    id: makeId(),
-    name,
-    time,
-    dose
-  });
-
-  if (save(KEYS.medicines, medicines)) {
-    event.target.reset();
-    renderMedicines();
-  }
-}
-
-function deleteMedicine(id) {
-  if (!confirm("Удалить эту запись о лекарстве?")) return;
-
-  save(
-    KEYS.medicines,
-    load(KEYS.medicines).filter(item => item.id !== id)
-  );
-
-  renderMedicines();
-}
-
-// -----------------------------
-// КОНТАКТЫ
-// -----------------------------
-
 function renderContacts() {
-  const list = document.getElementById("contactList");
-  const contacts = load(KEYS.contacts);
-
-  list.innerHTML = "";
-
-  if (!contacts.length) {
-    list.innerHTML = emptyItem(
-      "Пока нет контактов. Добавьте близкого человека или врача."
-    );
-    return;
-  }
-
-  contacts.forEach(contact => {
-    const li = document.createElement("li");
-
-    const phone = String(contact.phone || "")
-      .replace(/[^\d+*#]/g, "");
-
-    li.innerHTML = `
-      <div class="item-info">
-        <strong>${escapeHtml(contact.name)}</strong>
-        <small>${escapeHtml(contact.phone)}</small>
-      </div>
-      <div class="item-actions">
-        <a class="small-button" href="tel:${escapeHtml(phone)}">
-          Позвонить
-        </a>
-        <button class="small-button delete-button"
-          type="button"
-          data-delete-contact="${escapeHtml(contact.id)}">
-          Удалить
-        </button>
-      </div>
-    `;
-
+  const list=document.getElementById("contactList"); if(!list)return;
+  list.innerHTML="";
+  if(!state.contacts.length){list.innerHTML=emptyItem("Пока нет контактов. Добавьте близкого человека или врача.");return;}
+  state.contacts.forEach(c=>{
+    const li=document.createElement("li"), phone=String(c.phone||"").replace(/[^\d+*#]/g,"");
+    li.innerHTML=`<div class="item-info"><strong>${esc(c.name)}</strong><small>${esc(c.phone)}</small></div><div class="item-actions"><a class="small-button" href="tel:${esc(phone)}">Позвонить</a><button class="small-button delete-button" type="button" data-delete-contact="${esc(c.id)}">Удалить</button></div>`;
     list.appendChild(li);
   });
 }
-
-function addContact(event) {
-  event.preventDefault();
-
-  const name = document.getElementById("contactName").value.trim();
-  const phone = document.getElementById("contactPhone").value.trim();
-
-  if (!name || !phone) return;
-
-  const contacts = load(KEYS.contacts);
-
-  contacts.push({
-    id: makeId(),
-    name,
-    phone
-  });
-
-  if (save(KEYS.contacts, contacts)) {
-    event.target.reset();
-    renderContacts();
-  }
-}
-
-function deleteContact(id) {
-  if (!confirm("Удалить этот контакт?")) return;
-
-  save(
-    KEYS.contacts,
-    load(KEYS.contacts).filter(item => item.id !== id)
-  );
-
-  renderContacts();
-}
-
-function callRelative() {
-  const contacts = load(KEYS.contacts);
-
-  if (!contacts.length) {
-    alert(
-      "Сначала добавьте близкого человека в разделе «Мои контакты»."
-    );
-
-    document.getElementById("contacts")
-      .scrollIntoView({ behavior: "smooth" });
-
-    return;
-  }
-
-  const first = contacts[0];
-
-  const phone = String(first.phone || "")
-    .replace(/[^\d+*#]/g, "");
-
-  if (confirm("Позвонить: " + first.name + "?")) {
-    window.location.href = "tel:" + phone;
-  }
-}
-
-// -----------------------------
-// ДНЕВНИК ДАВЛЕНИЯ
-// -----------------------------
-
-function setDefaultDate() {
-  const field = document.getElementById("pressureDate");
-
-  const now = new Date();
-  now.setMinutes(
-    now.getMinutes() - now.getTimezoneOffset()
-  );
-
-  field.value = now.toISOString().slice(0, 16);
-}
-
 function renderPressure() {
-  const list = document.getElementById("pressureList");
-
-  const entries = load(KEYS.pressure)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 12);
-
-  list.innerHTML = "";
-
-  if (!entries.length) {
-    list.innerHTML = emptyItem(
-      "Записей пока нет. Вы можете добавить первое измерение."
-    );
-    return;
-  }
-
-  entries.forEach(entry => {
-    const li = document.createElement("li");
-
-    const date = new Date(entry.date);
-
-    const dateText = Number.isNaN(date.getTime())
-      ? entry.date
-      : date.toLocaleString("ru-RU");
-
-    const pulseText = entry.pulse
-      ? " · Пульс: " + escapeHtml(entry.pulse)
-      : "";
-
-    li.innerHTML = `
-      <div class="item-info">
-        <strong>
-          ${escapeHtml(entry.systolic)} /
-          ${escapeHtml(entry.diastolic)} мм рт. ст.
-        </strong>
-        <small>
-          ${escapeHtml(dateText)}
-          ${pulseText}
-          ${entry.note ? " · " + escapeHtml(entry.note) : ""}
-        </small>
-      </div>
-      <div class="item-actions">
-        <button class="small-button delete-button"
-          type="button"
-          data-delete-pressure="${escapeHtml(entry.id)}">
-          Удалить
-        </button>
-      </div>
-    `;
-
+  const list=document.getElementById("pressureList"); if(!list)return;
+  list.innerHTML="";
+  const items=[...state.pressure].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,12);
+  if(!items.length){list.innerHTML=emptyItem("Записей пока нет. Вы можете добавить первое измерение.");return;}
+  items.forEach(x=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<div class="item-info"><strong>${esc(x.systolic)} / ${esc(x.diastolic)} мм рт. ст.</strong><small>${esc(formatDate(x.date))}${x.pulse!==""&&x.pulse!=null?" · Пульс: "+esc(x.pulse):""}${x.note?" · "+esc(x.note):""}</small></div><div class="item-actions"><button class="small-button delete-button" type="button" data-delete-pressure="${esc(x.id)}">Удалить</button></div>`;
     list.appendChild(li);
   });
 }
-
-function addPressure(event) {
-  event.preventDefault();
-
-  const date = document.getElementById("pressureDate").value;
-
-  const systolic = Number(
-    document.getElementById("systolic").value
-  );
-
-  const diastolic = Number(
-    document.getElementById("diastolic").value
-  );
-
-  const pulseRaw = document.getElementById("pulse").value;
-  const pulse = pulseRaw ? Number(pulseRaw) : "";
-
-  const note = document.getElementById("pressureNote")
-    .value.trim();
-
-  if (!date ||
-      !Number.isFinite(systolic) ||
-      !Number.isFinite(diastolic)) {
-    return;
-  }
-
-  if (
-    systolic < 50 || systolic > 300 ||
-    diastolic < 30 || diastolic > 200 ||
-    (pulse !== "" &&
-      (!Number.isFinite(pulse) || pulse < 20 || pulse > 250))
-  ) {
-    alert(
-      "Проверьте введённые числа. " +
-      "Если самочувствие резко ухудшилось, звоните 112 или 103."
-    );
-    return;
-  }
-
-  const entries = load(KEYS.pressure);
-
-  entries.push({
-    id: makeId(),
-    date,
-    systolic,
-    diastolic,
-    pulse,
-    note
-  });
-
-  if (save(KEYS.pressure, entries)) {
-    document.getElementById("pressureForm").reset();
-
-    setDefaultDate();
-    renderPressure();
-  }
-}
-
-function deletePressure(id) {
-  if (!confirm("Удалить эту запись измерения?")) return;
-
-  save(
-    KEYS.pressure,
-    load(KEYS.pressure).filter(item => item.id !== id)
-  );
-
-  renderPressure();
-}
-
-// -----------------------------
-// КАЛЕНДАРЬ ЗДОРОВЬЯ
-// -----------------------------
-
 function renderEvents() {
-  const list = document.getElementById("eventList");
-
-  const events = load(KEYS.events)
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  list.innerHTML = "";
-
-  if (!events.length) {
-    list.innerHTML = emptyItem(
-      "Пока нет запланированных событий. Добавьте важную дату."
-    );
-    return;
-  }
-
-  events.forEach(event => {
-    const li = document.createElement("li");
-    const date = new Date(event.date);
-
-    const dateText = Number.isNaN(date.getTime())
-      ? event.date
-      : date.toLocaleString("ru-RU", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit"
-        });
-
-    li.innerHTML = `
-      <div class="item-info">
-        <strong>${escapeHtml(event.title)}</strong>
-        <small>🗓️ ${escapeHtml(dateText)}</small>
-        ${event.place
-          ? `<small>📍 ${escapeHtml(event.place)}</small>`
-          : ""}
-        ${event.note
-          ? `<small>👜 ${escapeHtml(event.note)}</small>`
-          : ""}
-      </div>
-      <div class="item-actions">
-        <button class="small-button delete-button"
-          type="button"
-          data-delete-event="${escapeHtml(event.id)}">
-          Удалить
-        </button>
-      </div>
-    `;
-
+  const list=document.getElementById("eventList"); if(!list)return;
+  list.innerHTML="";
+  const items=[...state.events].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  if(!items.length){list.innerHTML=emptyItem("Пока нет запланированных событий. Добавьте важную дату.");return;}
+  items.forEach(x=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<div class="item-info"><strong>${esc(x.title)}</strong><small>🗓️ ${esc(formatDate(x.date,{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}))}</small>${x.place?`<small>📍 ${esc(x.place)}</small>`:""}${x.note?`<small>👜 ${esc(x.note)}</small>`:""}</div><div class="item-actions"><button class="small-button delete-button" type="button" data-delete-event="${esc(x.id)}">Удалить</button></div>`;
     list.appendChild(li);
   });
 }
-
-function addEvent(event) {
+function setDefaultDate() {
+  const field=document.getElementById("pressureDate"); if(!field)return;
+  const now=new Date(); now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  field.value=now.toISOString().slice(0,16);
+}
+function addForm(name, event) {
   event.preventDefault();
-
-  const title = document.getElementById("eventTitle")
-    .value.trim();
-
-  const date = document.getElementById("eventDate").value;
-
-  const place = document.getElementById("eventPlace")
-    .value.trim();
-
-  const note = document.getElementById("eventNote")
-    .value.trim();
-
-  if (!title || !date) return;
-
-  if (Number.isNaN(new Date(date).getTime())) {
-    alert("Пожалуйста, проверьте дату и время.");
-    return;
+  let item={id:makeId()};
+  if(name==="medicines"){
+    item.name=document.getElementById("medName").value.trim();
+    item.time=document.getElementById("medTime").value;
+    item.dose=document.getElementById("medDose").value.trim();
+    if(!item.name||!item.time)return;
   }
-
-  const events = load(KEYS.events);
-
-  events.push({
-    id: makeId(),
-    title,
-    date,
-    place,
-    note
+  if(name==="contacts"){
+    item.name=document.getElementById("contactName").value.trim();
+    item.phone=document.getElementById("contactPhone").value.trim();
+    if(!item.name||!item.phone)return;
+  }
+  if(name==="pressure"){
+    item.date=document.getElementById("pressureDate").value;
+    item.systolic=Number(document.getElementById("systolic").value);
+    item.diastolic=Number(document.getElementById("diastolic").value);
+    const pulse=document.getElementById("pulse").value;
+    item.pulse=pulse?Number(pulse):"";
+    item.note=document.getElementById("pressureNote").value.trim();
+    if(!item.date||!Number.isFinite(item.systolic)||!Number.isFinite(item.diastolic))return;
+    if(item.systolic<50||item.systolic>300||item.diastolic<30||item.diastolic>200||(item.pulse!==""&&(!Number.isFinite(item.pulse)||item.pulse<20||item.pulse>250))){
+      tell("Проверьте введённые числа. При резком ухудшении самочувствия звоните 112 или 103.");return;
+    }
+  }
+  if(name==="events"){
+    item.title=document.getElementById("eventTitle").value.trim();
+    item.date=document.getElementById("eventDate").value;
+    item.place=document.getElementById("eventPlace").value.trim();
+    item.note=document.getElementById("eventNote").value.trim();
+    if(!item.title||!item.date||Number.isNaN(new Date(item.date).getTime())){tell("Проверьте название, дату и время события.");return;}
+  }
+  saveRecord(name,item).then(ok=>{
+    if(ok){event.target.reset();if(name==="pressure")setDefaultDate();}
   });
-
-  if (save(KEYS.events, events)) {
-    document.getElementById("eventForm").reset();
-    renderEvents();
-  }
+}
+function callRelative(){
+  if(!state.contacts.length){tell("Сначала добавьте близкого человека в разделе «Мои контакты».");document.getElementById("contacts")?.scrollIntoView({behavior:"smooth"});return;}
+  const first=state.contacts[0],phone=String(first.phone||"").replace(/[^\d+*#]/g,"");
+  if(confirm("Позвонить: "+first.name+"?"))location.href="tel:"+phone;
+}
+async function enableNotifications(){
+  const status=document.getElementById("notifStatus");
+  if(!("Notification" in window)){status.textContent="Этот браузер не поддерживает уведомления. Используйте будильник телефона.";return;}
+  try{const p=await Notification.requestPermission();status.textContent=p==="granted"?"Уведомления разрешены. Напоминания проверяются, пока эта страница открыта.":"Уведомления не разрешены. Можно использовать будильник телефона.";}
+  catch{status.textContent="Не удалось включить уведомления. Попробуйте будильник телефона.";}
+}
+function checkMedicineTimes(){
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  const now=new Date(),time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),day=now.toLocaleDateString("ru-RU");
+  state.medicines.filter(m=>m.time===time).forEach(m=>{
+    const key="zabota_notified_"+m.id+"_"+day+"_"+time;
+    if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,"1");new Notification("Напоминание из сайта «Забота рядом»",{body:"Проверьте расписание лекарств: "+m.name+(m.dose?" · "+m.dose:"")});}
+  });
+}
+function toggleLargeText(){
+  const enabled=document.body.classList.toggle("large-text");
+  localStorage.setItem(KEYS.largeText,enabled?"1":"0");
+  const b=document.getElementById("fontToggle");b.setAttribute("aria-pressed",String(enabled));b.textContent=enabled?"А− Обычный текст":"А+ Увеличить текст";
+}
+async function shareSite(){
+  const status=document.getElementById("shareStatus");
+  try{await navigator.clipboard.writeText(location.href);status.textContent="Ссылка скопирована. Теперь её можно отправить близким.";}
+  catch{status.textContent="Скопируйте адрес сайта из адресной строки браузера.";}
 }
 
-function deleteEvent(id) {
-  if (!confirm("Удалить это событие из календаря?")) return;
-
-  save(
-    KEYS.events,
-    load(KEYS.events).filter(item => item.id !== id)
-  );
-
-  renderEvents();
+function addMigrationControl(){
+  const signedIn=document.getElementById("accIn");
+  if(!signedIn||document.getElementById("migrateLocalData"))return;
+  const box=document.createElement("div");
+  box.style.marginTop="14px";
+  box.innerHTML=`<p id="migrationInfo">Старые записи с этого устройства можно отдельно перенести в аккаунт.</p><div class="account-actions"><button type="button" class="secondary" id="migrateLocalData">Перенести записи с этого устройства</button></div>`;
+  signedIn.appendChild(box);
+  document.getElementById("migrateLocalData").addEventListener("click",migrateLocalData);
 }
-
-// -----------------------------
-// НАПОМИНАНИЯ О ЛЕКАРСТВАХ
-// -----------------------------
-
-async function enableNotifications() {
-  const status = document.getElementById("notifStatus");
-
-  if (!("Notification" in window)) {
-    status.textContent =
-      "Этот браузер не поддерживает уведомления. Используйте будильник телефона.";
-    return;
-  }
-
-  try {
-    const permission = await Notification.requestPermission();
-
-    status.textContent = permission === "granted"
-      ? "Уведомления разрешены. Напоминания проверяются, пока эта страница открыта."
-      : "Уведомления не разрешены. Можно использовать будильник телефона.";
-
-  } catch {
-    status.textContent =
-      "Не удалось включить уведомления. Попробуйте будильник телефона.";
-  }
+function uuidFor(userId,table,oldId,map){
+  const key=table+":"+oldId;
+  if(!map[key])map[key]=crypto.randomUUID();
+  return map[key];
 }
-
-function checkMedicineTimes() {
-  if (
-    !("Notification" in window) ||
-    Notification.permission !== "granted"
-  ) {
-    return;
-  }
-
-  const now = new Date();
-
-  const time =
-    String(now.getHours()).padStart(2, "0") + ":" +
-    String(now.getMinutes()).padStart(2, "0");
-
-  const day = now.toLocaleDateString("ru-RU");
-
-  load(KEYS.medicines)
-    .filter(med => med.time === time)
-    .forEach(med => {
-      const key =
-        "zabota_notified_" +
-        med.id + "_" + day + "_" + time;
-
-      if (!sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, "1");
-
-        new Notification(
-          "Напоминание из сайта «Забота рядом»",
-          {
-            body:
-              "Проверьте своё расписание лекарств: " +
-              med.name +
-              (med.dose ? " · " + med.dose : "")
-          }
-        );
+async function migrateLocalData(){
+  if(!state.user||!state.cloud)return;
+  const names=Object.keys(TABLES),local={};
+  names.forEach(n=>local[n]=loadLocal(n));
+  const total=names.reduce((s,n)=>s+local[n].length,0);
+  if(!total){tell("На этом устройстве нет старых записей для переноса.");return;}
+  const mapKey="zabota_migration_ids_"+state.user.id;
+  let map={};try{map=JSON.parse(localStorage.getItem(mapKey)||"{}");}catch{}
+  const summary=names.map(n=>`${n}: ${local[n].length}`).join("\n");
+  if(!confirm(`Будут перенесены ${total} записей:\n${summary}\n\nСуществующие записи на устройстве останутся на месте. Продолжить?`))return;
+  const button=document.getElementById("migrateLocalData");button.disabled=true;button.textContent="Переносим…";
+  try{
+    for(const n of names){
+      for(const item of local[n]){
+        const id=uuidFor(state.user.id,TABLES[n],item.id||JSON.stringify(item),map);
+        localStorage.setItem(mapKey,JSON.stringify(map));
+        let row={id,owner_id:state.user.id};
+        if(n==="medicines")Object.assign(row,{name:item.name,dose:item.dose||"",time:item.time});
+        if(n==="contacts")Object.assign(row,{name:item.name,phone:item.phone});
+        if(n==="pressure")Object.assign(row,{measured_at:new Date(item.date).toISOString(),systolic:item.systolic,diastolic:item.diastolic,pulse:item.pulse===""?null:item.pulse,note:item.note||""});
+        if(n==="events")Object.assign(row,{title:item.title,event_at:new Date(item.date).toISOString(),place:item.place||"",note:item.note||""});
+        const {error}=await db.from(TABLES[n]).upsert(row,{onConflict:"id"});
+        if(error)throw error;
       }
-    });
+    }
+    await cloudLoad();
+    tell("Готово! Старые записи перенесены в аккаунт. Копии на этом устройстве сохранены.");
+    button.textContent="Перенос завершён";
+  }catch(error){
+    console.error("Ошибка переноса:",error);
+    tell("Не все записи удалось перенести. Ничего на устройстве не удалено. Можно повторить перенос после исправления ошибки.");
+    button.disabled=false;button.textContent="Повторить перенос записей";
+  }
 }
-
-// -----------------------------
-// УВЕЛИЧЕНИЕ ТЕКСТА
-// -----------------------------
-
-function toggleLargeText() {
-  const enabled =
-    document.body.classList.toggle("large-text");
-
-  localStorage.setItem(
-    KEYS.largeText,
-    enabled ? "1" : "0"
-  );
-
-  const button = document.getElementById("fontToggle");
-
-  button.setAttribute("aria-pressed", String(enabled));
-
-  button.textContent = enabled
-    ? "А− Обычный текст"
-    : "А+ Увеличить текст";
-}
-
-// -----------------------------
-// ПОДЕЛИТЬСЯ САЙТОМ
-// -----------------------------
-
-async function shareSite() {
-  const status = document.getElementById("shareStatus");
-
-  try {
-    await navigator.clipboard.writeText(
-      window.location.href
-    );
-
-    status.textContent =
-      "Ссылка скопирована. Теперь её можно отправить близким.";
-
-  } catch {
-    status.textContent =
-      "Скопируйте адрес сайта из адресной строки браузера.";
+async function handleSession(session){
+  const nextUser=session?.user||null;
+  if(state.user?.id===nextUser?.id)return;
+  state.user=nextUser;state.cloud=!!nextUser;
+  if(state.cloud){
+    await cloudLoad();
+    addMigrationControl();
+  }else{
+    loadLocalState();renderAll();
+    const node=document.getElementById("migrateLocalData");node?.closest("div")?.remove();
   }
 }
 
-// -----------------------------
-// ЗАПУСК САЙТА
-// -----------------------------
-
-document.addEventListener("DOMContentLoaded", () => {
-  migrateOldData();
-
-  renderMedicines();
-  renderContacts();
-  renderPressure();
-  renderEvents();
-
+document.addEventListener("DOMContentLoaded",async()=>{
+  loadLocalState();
+  renderAll();
   setDefaultDate();
-
-  // Восстановление размера текста
-  if (localStorage.getItem(KEYS.largeText) === "1") {
-    document.body.classList.add("large-text");
-
-    document.getElementById("fontToggle")
-      .setAttribute("aria-pressed", "true");
-
-    document.getElementById("fontToggle").textContent =
-      "А− Обычный текст";
-  }
-
-  // Приветствие в зависимости от времени суток
-  const hour = new Date().getHours();
-
-  document.getElementById("todayGreeting").textContent =
-    hour < 11
-      ? "Желаем вам доброго утра."
-      : hour < 17
-        ? "Пусть день проходит спокойно."
-        : "Желаем вам тёплого и спокойного вечера.";
-
-  // Подключение форм
-  document.getElementById("medForm")
-    .addEventListener("submit", addMedicine);
-
-  document.getElementById("contactForm")
-    .addEventListener("submit", addContact);
-
-  document.getElementById("pressureForm")
-    .addEventListener("submit", addPressure);
-
-  document.getElementById("eventForm")
-    .addEventListener("submit", addEvent);
-
-  // Кнопки
-  document.getElementById("callRelative")
-    .addEventListener("click", callRelative);
-
-  document.getElementById("enableNotifications")
-    .addEventListener("click", enableNotifications);
-
-  document.getElementById("fontToggle")
-    .addEventListener("click", toggleLargeText);
-
-  document.getElementById("shareSite")
-    .addEventListener("click", shareSite);
-
-  // Удаление записей
-  document.addEventListener("click", event => {
-    const target = event.target;
-
-    const medId = target.dataset.deleteMed;
-    const contactId = target.dataset.deleteContact;
-    const pressureId = target.dataset.deletePressure;
-    const eventId = target.dataset.deleteEvent;
-
-    if (medId) deleteMedicine(medId);
-    if (contactId) deleteContact(contactId);
-    if (pressureId) deletePressure(pressureId);
-    if (eventId) deleteEvent(eventId);
+  const hour=new Date().getHours();
+  const greeting=document.getElementById("todayGreeting");
+  if(greeting)greeting.textContent=hour<11?"Желаем вам доброго утра.":hour<17?"Пусть день проходит спокойно.":"Желаем вам тёплого и спокойного вечера.";
+  document.getElementById("medForm")?.addEventListener("submit",e=>addForm("medicines",e));
+  document.getElementById("contactForm")?.addEventListener("submit",e=>addForm("contacts",e));
+  document.getElementById("pressureForm")?.addEventListener("submit",e=>addForm("pressure",e));
+  document.getElementById("eventForm")?.addEventListener("submit",e=>addForm("events",e));
+  document.getElementById("callRelative")?.addEventListener("click",callRelative);
+  document.getElementById("enableNotifications")?.addEventListener("click",enableNotifications);
+  document.getElementById("fontToggle")?.addEventListener("click",toggleLargeText);
+  document.getElementById("shareSite")?.addEventListener("click",shareSite);
+  document.addEventListener("click",e=>{
+    const t=e.target;
+    if(t.dataset.deleteMed&&confirm("Удалить эту запись о лекарстве?"))deleteRecord("medicines",t.dataset.deleteMed);
+    if(t.dataset.deleteContact&&confirm("Удалить этот контакт?"))deleteRecord("contacts",t.dataset.deleteContact);
+    if(t.dataset.deletePressure&&confirm("Удалить эту запись измерения?"))deleteRecord("pressure",t.dataset.deletePressure);
+    if(t.dataset.deleteEvent&&confirm("Удалить это событие из календаря?"))deleteRecord("events",t.dataset.deleteEvent);
   });
-
-  // Проверка напоминаний каждые 30 секунд
-  setInterval(checkMedicineTimes, 30000);
-
-  checkMedicineTimes();
+  if(db){
+    db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleSession(session),0);});
+    const {data,error}=await db.auth.getSession();
+    if(error)console.error(error);
+    await handleSession(data?.session||null);
+  }
+  setInterval(checkMedicineTimes,30000);checkMedicineTimes();
 });
+})();
